@@ -1,0 +1,1796 @@
+{
+  "engine": "vello-hybrid",
+  "info": {
+    "name": "vello-hybrid",
+    "engine_crate": "vello_gpu",
+    "crate_version": "0.3.0",
+    "source_rev": "4b9cb3e7fb730984f0dbb3e8e785a29602cb0337",
+    "output_format": "wgpu Rgba8Unorm texture",
+    "precision": "vello_common strip rasterizer in f32; GPU colour pass writes rgba8unorm",
+    "route": "hybrid (cpu strips + gpu colour pass)",
+    "color_note": "peniko brushes (sRGB-tagged); output quantized to rgba8unorm sRGB; readback decoded sRGB→linear P3",
+    "encode_scope": "records `vello_gpu::Scene` calls (set_paint/fill_path/push_layer/glyph_run) against fonts and atlas-resident images prepared once"
+  },
+  "gpu_timing_unavailable": "Vello hybrid does not expose render-pass GPU timestamps",
+  "completion_signal": "wgpu Queue::on_submitted_work_done registered after the frame's last submission, outside the timed submit; the instant is when wgpu ran the callback, which it does only inside a later device poll or queue submission, so it bounds the GPU's completion from above",
+  "wait_for_completion": true,
+  "scene": "chart",
+  "width": 2752,
+  "height": 2064,
+  "native": {
+    "width": 2752,
+    "height": 2064,
+    "scale": 2.6875
+  },
+  "prepare_seconds": 0.012553333,
+  "warmup_frames": 30,
+  "samples": [
+    {
+      "encode_seconds": 0.001290333,
+      "submit_seconds": 0.000312542,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.003609083,
+      "completed_seconds": 0.003613833,
+      "completion_interval_seconds": null,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001513125,
+      "submit_seconds": 0.000346292,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.003690334,
+      "completed_seconds": 0.0132245,
+      "completion_interval_seconds": 0.009610667,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001543,
+      "submit_seconds": 0.000445667,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005929583,
+      "completed_seconds": 0.023478666,
+      "completion_interval_seconds": 0.010254166,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001636042,
+      "submit_seconds": 0.000710083,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004512375,
+      "completed_seconds": 0.02992275,
+      "completion_interval_seconds": 0.006444084,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0017715,
+      "submit_seconds": 0.000609208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004486083,
+      "completed_seconds": 0.038698416,
+      "completion_interval_seconds": 0.008775666,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001873958,
+      "submit_seconds": 0.000733875,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004453583,
+      "completed_seconds": 0.046895083,
+      "completion_interval_seconds": 0.008196667,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001827167,
+      "submit_seconds": 0.000878666,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005169375,
+      "completed_seconds": 0.056050541,
+      "completion_interval_seconds": 0.009155458,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002057959,
+      "submit_seconds": 0.000733208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006454959,
+      "completed_seconds": 0.065387166,
+      "completion_interval_seconds": 0.009336625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001855291,
+      "submit_seconds": 0.000721875,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004830166,
+      "completed_seconds": 0.071844958,
+      "completion_interval_seconds": 0.006457792,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001785667,
+      "submit_seconds": 0.000595292,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005988209,
+      "completed_seconds": 0.081813333,
+      "completion_interval_seconds": 0.009968375,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00184025,
+      "submit_seconds": 0.000643709,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004750917,
+      "completed_seconds": 0.088494666,
+      "completion_interval_seconds": 0.006681333,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001755333,
+      "submit_seconds": 0.000583708,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005391708,
+      "completed_seconds": 0.097949291,
+      "completion_interval_seconds": 0.009454625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001787625,
+      "submit_seconds": 0.000630541,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004600583,
+      "completed_seconds": 0.105154666,
+      "completion_interval_seconds": 0.007205375,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001957417,
+      "submit_seconds": 0.000573542,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005444959,
+      "completed_seconds": 0.11459975,
+      "completion_interval_seconds": 0.009445084,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001979458,
+      "submit_seconds": 0.000629667,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004848583,
+      "completed_seconds": 0.1220695,
+      "completion_interval_seconds": 0.00746975,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001954958,
+      "submit_seconds": 0.000530292,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.00595325,
+      "completed_seconds": 0.13110875,
+      "completion_interval_seconds": 0.00903925,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002043542,
+      "submit_seconds": 0.000677708,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004913042,
+      "completed_seconds": 0.138841333,
+      "completion_interval_seconds": 0.007732583,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002058834,
+      "submit_seconds": 0.000711791,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006537542,
+      "completed_seconds": 0.148959083,
+      "completion_interval_seconds": 0.01011775,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001805416,
+      "submit_seconds": 0.000711959,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004898833,
+      "completed_seconds": 0.155188958,
+      "completion_interval_seconds": 0.006229875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001986334,
+      "submit_seconds": 0.000598291,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004731834,
+      "completed_seconds": 0.163947083,
+      "completion_interval_seconds": 0.008758125,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002067,
+      "submit_seconds": 0.000645875,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004904708,
+      "completed_seconds": 0.172351041,
+      "completion_interval_seconds": 0.008403958,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001943958,
+      "submit_seconds": 0.000563542,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004500666,
+      "completed_seconds": 0.180191041,
+      "completion_interval_seconds": 0.00784,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001914125,
+      "submit_seconds": 0.000570875,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004673584,
+      "completed_seconds": 0.188816583,
+      "completion_interval_seconds": 0.008625542,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002045208,
+      "submit_seconds": 0.000755167,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005017167,
+      "completed_seconds": 0.197422291,
+      "completion_interval_seconds": 0.008605708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002247167,
+      "submit_seconds": 0.001030208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005524625,
+      "completed_seconds": 0.206217916,
+      "completion_interval_seconds": 0.008795625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002116417,
+      "submit_seconds": 0.000768625,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005481542,
+      "completed_seconds": 0.214376791,
+      "completion_interval_seconds": 0.008158875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001993083,
+      "submit_seconds": 0.000797667,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005143417,
+      "completed_seconds": 0.222407833,
+      "completion_interval_seconds": 0.008031042,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002250291,
+      "submit_seconds": 0.00064925,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005450666,
+      "completed_seconds": 0.2311255,
+      "completion_interval_seconds": 0.008717667,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002236792,
+      "submit_seconds": 0.00065525,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004332375,
+      "completed_seconds": 0.238240583,
+      "completion_interval_seconds": 0.007115083,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00222825,
+      "submit_seconds": 0.000649334,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004324084,
+      "completed_seconds": 0.246870416,
+      "completion_interval_seconds": 0.008629833,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002228333,
+      "submit_seconds": 0.000669792,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004484708,
+      "completed_seconds": 0.2552925,
+      "completion_interval_seconds": 0.008422084,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002250042,
+      "submit_seconds": 0.000723708,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004548792,
+      "completed_seconds": 0.263736875,
+      "completion_interval_seconds": 0.008444375,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0020175,
+      "submit_seconds": 0.000835625,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004571167,
+      "completed_seconds": 0.271758583,
+      "completion_interval_seconds": 0.008021708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00168175,
+      "submit_seconds": 0.0007265,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004031708,
+      "completed_seconds": 0.279862416,
+      "completion_interval_seconds": 0.008103833,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002151166,
+      "submit_seconds": 0.000926,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004842666,
+      "completed_seconds": 0.28906675,
+      "completion_interval_seconds": 0.009204334,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002068667,
+      "submit_seconds": 0.000654917,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004123625,
+      "completed_seconds": 0.29646325,
+      "completion_interval_seconds": 0.0073965,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001854416,
+      "submit_seconds": 0.000760417,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004218458,
+      "completed_seconds": 0.305004875,
+      "completion_interval_seconds": 0.008541625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003078458,
+      "submit_seconds": 0.00107575,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006128458,
+      "completed_seconds": 0.315323791,
+      "completion_interval_seconds": 0.010318916,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002720625,
+      "submit_seconds": 0.001050041,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005394583,
+      "completed_seconds": 0.322424875,
+      "completion_interval_seconds": 0.007101084,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002695,
+      "submit_seconds": 0.000681458,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005358875,
+      "completed_seconds": 0.331026208,
+      "completion_interval_seconds": 0.008601333,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001987791,
+      "submit_seconds": 0.000587667,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005528583,
+      "completed_seconds": 0.339463916,
+      "completion_interval_seconds": 0.008437708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003223334,
+      "submit_seconds": 0.000678458,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005620209,
+      "completed_seconds": 0.347865708,
+      "completion_interval_seconds": 0.008401792,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00220575,
+      "submit_seconds": 0.000688708,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004840333,
+      "completed_seconds": 0.355396125,
+      "completion_interval_seconds": 0.007530417,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003465125,
+      "submit_seconds": 0.000746834,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005827084,
+      "completed_seconds": 0.3649225,
+      "completion_interval_seconds": 0.009526375,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001431125,
+      "submit_seconds": 0.00048825,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.003486708,
+      "completed_seconds": 0.37061125,
+      "completion_interval_seconds": 0.00568875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003115666,
+      "submit_seconds": 0.000916625,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005874708,
+      "completed_seconds": 0.381989,
+      "completion_interval_seconds": 0.01137775,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002090292,
+      "submit_seconds": 0.000637,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004197458,
+      "completed_seconds": 0.387884291,
+      "completion_interval_seconds": 0.005895291,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001885084,
+      "submit_seconds": 0.000491458,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.003952084,
+      "completed_seconds": 0.396585625,
+      "completion_interval_seconds": 0.008701334,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002117833,
+      "submit_seconds": 0.000560167,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004134666,
+      "completed_seconds": 0.405016583,
+      "completion_interval_seconds": 0.008430958,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001831042,
+      "submit_seconds": 0.000874291,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004526958,
+      "completed_seconds": 0.413754041,
+      "completion_interval_seconds": 0.008737458,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002447,
+      "submit_seconds": 0.000685125,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004759667,
+      "completed_seconds": 0.422180166,
+      "completion_interval_seconds": 0.008426125,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003930416,
+      "submit_seconds": 0.000772917,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006670083,
+      "completed_seconds": 0.4323985,
+      "completion_interval_seconds": 0.010218334,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002263,
+      "submit_seconds": 0.0007385,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004271,
+      "completed_seconds": 0.437861208,
+      "completion_interval_seconds": 0.005462708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002677292,
+      "submit_seconds": 0.000810792,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005376334,
+      "completed_seconds": 0.448028375,
+      "completion_interval_seconds": 0.010167167,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002681792,
+      "submit_seconds": 0.000719916,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005054917,
+      "completed_seconds": 0.455573583,
+      "completion_interval_seconds": 0.007545208,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003988375,
+      "submit_seconds": 0.000710041,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006774541,
+      "completed_seconds": 0.465820583,
+      "completion_interval_seconds": 0.010247,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002882458,
+      "submit_seconds": 0.000830042,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.0057225,
+      "completed_seconds": 0.472623625,
+      "completion_interval_seconds": 0.006803042,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001909583,
+      "submit_seconds": 0.000526792,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004222667,
+      "completed_seconds": 0.479838625,
+      "completion_interval_seconds": 0.007215,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003176958,
+      "submit_seconds": 0.000637083,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005911916,
+      "completed_seconds": 0.490140625,
+      "completion_interval_seconds": 0.010302,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002137209,
+      "submit_seconds": 0.000504666,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004455209,
+      "completed_seconds": 0.496561708,
+      "completion_interval_seconds": 0.006421083,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002208375,
+      "submit_seconds": 0.000634709,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004741417,
+      "completed_seconds": 0.505623875,
+      "completion_interval_seconds": 0.009062167,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.001981041,
+      "submit_seconds": 0.000494584,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004721833,
+      "completed_seconds": 0.513755916,
+      "completion_interval_seconds": 0.008132041,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002128667,
+      "submit_seconds": 0.000704792,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005387375,
+      "completed_seconds": 0.522810125,
+      "completion_interval_seconds": 0.009054209,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002305708,
+      "submit_seconds": 0.00087675,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.00476275,
+      "completed_seconds": 0.530339,
+      "completion_interval_seconds": 0.007528875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003613916,
+      "submit_seconds": 0.001005917,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006229666,
+      "completed_seconds": 0.540410208,
+      "completion_interval_seconds": 0.010071208,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00230975,
+      "submit_seconds": 0.000807625,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.0045445,
+      "completed_seconds": 0.54655125,
+      "completion_interval_seconds": 0.006141042,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002210166,
+      "submit_seconds": 0.000632,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004326583,
+      "completed_seconds": 0.555212125,
+      "completion_interval_seconds": 0.008660875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002021375,
+      "submit_seconds": 0.000657375,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004207875,
+      "completed_seconds": 0.563345875,
+      "completion_interval_seconds": 0.00813375,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002733334,
+      "submit_seconds": 0.000733791,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005137917,
+      "completed_seconds": 0.572657166,
+      "completion_interval_seconds": 0.009311291,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002713125,
+      "submit_seconds": 0.000671667,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005012042,
+      "completed_seconds": 0.5806205,
+      "completion_interval_seconds": 0.007963334,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002741208,
+      "submit_seconds": 0.000671125,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005346333,
+      "completed_seconds": 0.589381083,
+      "completion_interval_seconds": 0.008760583,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002653166,
+      "submit_seconds": 0.000733417,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005286375,
+      "completed_seconds": 0.5975495,
+      "completion_interval_seconds": 0.008168417,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0036635,
+      "submit_seconds": 0.000663208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006033625,
+      "completed_seconds": 0.60666875,
+      "completion_interval_seconds": 0.00911925,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002717625,
+      "submit_seconds": 0.000732084,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005125209,
+      "completed_seconds": 0.613897,
+      "completion_interval_seconds": 0.00722825,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002121667,
+      "submit_seconds": 0.00054825,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004556875,
+      "completed_seconds": 0.6219385,
+      "completion_interval_seconds": 0.0080415,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003046083,
+      "submit_seconds": 0.000626,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005580958,
+      "completed_seconds": 0.6313695,
+      "completion_interval_seconds": 0.009431,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003012708,
+      "submit_seconds": 0.0006515,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005595791,
+      "completed_seconds": 0.639467958,
+      "completion_interval_seconds": 0.008098458,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002227459,
+      "submit_seconds": 0.000648041,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004737834,
+      "completed_seconds": 0.646976583,
+      "completion_interval_seconds": 0.007508625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003250542,
+      "submit_seconds": 0.000578042,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005953375,
+      "completed_seconds": 0.656728833,
+      "completion_interval_seconds": 0.00975225,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002244334,
+      "submit_seconds": 0.00059975,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005021792,
+      "completed_seconds": 0.663785375,
+      "completion_interval_seconds": 0.007056542,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.004107834,
+      "submit_seconds": 0.000646291,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.007088125,
+      "completed_seconds": 0.674505625,
+      "completion_interval_seconds": 0.01072025,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002597417,
+      "submit_seconds": 0.000655208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.00544925,
+      "completed_seconds": 0.680601458,
+      "completion_interval_seconds": 0.006095833,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003371833,
+      "submit_seconds": 0.000605833,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.00595,
+      "completed_seconds": 0.6899965,
+      "completion_interval_seconds": 0.009395042,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002957875,
+      "submit_seconds": 0.000579875,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005070875,
+      "completed_seconds": 0.697179166,
+      "completion_interval_seconds": 0.007182666,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.004125667,
+      "submit_seconds": 0.000607375,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006504834,
+      "completed_seconds": 0.707228625,
+      "completion_interval_seconds": 0.010049459,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002613208,
+      "submit_seconds": 0.000641959,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004720792,
+      "completed_seconds": 0.713261958,
+      "completion_interval_seconds": 0.006033333,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003345459,
+      "submit_seconds": 0.000605916,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005499834,
+      "completed_seconds": 0.72303925,
+      "completion_interval_seconds": 0.009777292,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0027175,
+      "submit_seconds": 0.00061375,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004834084,
+      "completed_seconds": 0.730208958,
+      "completion_interval_seconds": 0.007169708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002570916,
+      "submit_seconds": 0.000588334,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004767125,
+      "completed_seconds": 0.738891208,
+      "completion_interval_seconds": 0.00868225,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.004090416,
+      "submit_seconds": 0.000749167,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006702583,
+      "completed_seconds": 0.749084375,
+      "completion_interval_seconds": 0.010193167,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002794792,
+      "submit_seconds": 0.000742833,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005161917,
+      "completed_seconds": 0.755484958,
+      "completion_interval_seconds": 0.006400583,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002738625,
+      "submit_seconds": 0.000651625,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005264292,
+      "completed_seconds": 0.764332541,
+      "completion_interval_seconds": 0.008847583,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002684166,
+      "submit_seconds": 0.000651084,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005091333,
+      "completed_seconds": 0.772365875,
+      "completion_interval_seconds": 0.008033334,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003150958,
+      "submit_seconds": 0.000602208,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005527791,
+      "completed_seconds": 0.781208416,
+      "completion_interval_seconds": 0.008842541,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002173458,
+      "submit_seconds": 0.000630333,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004614541,
+      "completed_seconds": 0.788504291,
+      "completion_interval_seconds": 0.007295875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003623333,
+      "submit_seconds": 0.000578,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006311833,
+      "completed_seconds": 0.798789541,
+      "completion_interval_seconds": 0.01028525,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002708333,
+      "submit_seconds": 0.000670042,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005255792,
+      "completed_seconds": 0.805575791,
+      "completion_interval_seconds": 0.00678625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002612958,
+      "submit_seconds": 0.000628584,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005367542,
+      "completed_seconds": 0.814459791,
+      "completion_interval_seconds": 0.008884,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.004112459,
+      "submit_seconds": 0.000628083,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.007081875,
+      "completed_seconds": 0.824322208,
+      "completion_interval_seconds": 0.009862417,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00371075,
+      "submit_seconds": 0.00061975,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006506625,
+      "completed_seconds": 0.831698958,
+      "completion_interval_seconds": 0.00737675,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002718459,
+      "submit_seconds": 0.000678166,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005730584,
+      "completed_seconds": 0.839495958,
+      "completion_interval_seconds": 0.007797,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0028665,
+      "submit_seconds": 0.000649333,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005755208,
+      "completed_seconds": 0.847989583,
+      "completion_interval_seconds": 0.008493625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002606334,
+      "submit_seconds": 0.000628125,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005627084,
+      "completed_seconds": 0.856151416,
+      "completion_interval_seconds": 0.008161833,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003209875,
+      "submit_seconds": 0.000604416,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006050083,
+      "completed_seconds": 0.864568625,
+      "completion_interval_seconds": 0.008417209,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002223416,
+      "submit_seconds": 0.000611834,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005007833,
+      "completed_seconds": 0.872220625,
+      "completion_interval_seconds": 0.007652,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003248084,
+      "submit_seconds": 0.000603958,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.0058435,
+      "completed_seconds": 0.881568916,
+      "completion_interval_seconds": 0.009348291,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002652084,
+      "submit_seconds": 0.000579416,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004657792,
+      "completed_seconds": 0.888453583,
+      "completion_interval_seconds": 0.006884667,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003937833,
+      "submit_seconds": 0.000810375,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006412333,
+      "completed_seconds": 0.8989025,
+      "completion_interval_seconds": 0.010448917,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002716167,
+      "submit_seconds": 0.000715833,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004974125,
+      "completed_seconds": 0.905271208,
+      "completion_interval_seconds": 0.006368708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002949334,
+      "submit_seconds": 0.000639166,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005267125,
+      "completed_seconds": 0.914461708,
+      "completion_interval_seconds": 0.0091905,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003055042,
+      "submit_seconds": 0.000656583,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005398292,
+      "completed_seconds": 0.922638791,
+      "completion_interval_seconds": 0.008177083,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002560875,
+      "submit_seconds": 0.000639417,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004845709,
+      "completed_seconds": 0.93045225,
+      "completion_interval_seconds": 0.007813459,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003568375,
+      "submit_seconds": 0.000652708,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005995167,
+      "completed_seconds": 0.940069958,
+      "completion_interval_seconds": 0.009617708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.0034905,
+      "submit_seconds": 0.000590709,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005718959,
+      "completed_seconds": 0.947808416,
+      "completion_interval_seconds": 0.007738458,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002664417,
+      "submit_seconds": 0.000589333,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004921042,
+      "completed_seconds": 0.955492833,
+      "completion_interval_seconds": 0.007684417,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.00304075,
+      "submit_seconds": 0.00059825,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005440625,
+      "completed_seconds": 0.964507541,
+      "completion_interval_seconds": 0.009014708,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002545667,
+      "submit_seconds": 0.000613042,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.004973667,
+      "completed_seconds": 0.971973166,
+      "completion_interval_seconds": 0.007465625,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003431625,
+      "submit_seconds": 0.000605166,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.006129666,
+      "completed_seconds": 0.981906125,
+      "completion_interval_seconds": 0.009932959,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.002707084,
+      "submit_seconds": 0.000680333,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005166709,
+      "completed_seconds": 0.988879208,
+      "completion_interval_seconds": 0.006973083,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    },
+    {
+      "encode_seconds": 0.003231375,
+      "submit_seconds": 0.000545291,
+      "gpu_wait_seconds": 0.0,
+      "gpu_seconds": null,
+      "unchanged": false,
+      "latency_seconds": 0.005509666,
+      "completed_seconds": 0.997896083,
+      "completion_interval_seconds": 0.009016875,
+      "cpu_start": null,
+      "cpu_end": null,
+      "migrated": false
+    }
+  ],
+  "placement": {
+    "requested": null,
+    "controlled": false,
+    "heterogeneous": false,
+    "prepare_cpu": null,
+    "cpus": {},
+    "migrated": 0
+  },
+  "percentiles": {
+    "encode_seconds": [
+      0.002447,
+      0.0034905,
+      0.004112459
+    ],
+    "submit_seconds": [
+      0.000649333,
+      0.000810375,
+      0.001050041
+    ],
+    "gpu_seconds": null,
+    "completion_interval_seconds": [
+      0.008426125,
+      0.01011775,
+      0.01072025
+    ]
+  },
+  "unchanged_frames": 0,
+  "pacing": {
+    "requested_hz": 120.0,
+    "achieved_hz": 120.24044590183391,
+    "missed_deadlines": 2,
+    "window_seconds": 0.998000291
+  },
+  "energy": {
+    "source": "proc_pid_rusage_v6",
+    "window_seconds": 0.998000291,
+    "rails": {
+      "process": {
+        "subsystem": "process",
+        "joules": 0.083983081,
+        "joules_per_frame": 0.0006998590083333333,
+        "watts": 0.08415135923041529
+      }
+    },
+    "total_joules": 0.083983081,
+    "joules_per_frame": 0.0006998590083333333,
+    "watts": 0.08415135923041529
+  },
+  "conditions": {
+    "thermal_status": null,
+    "thermal_celsius": null,
+    "screen_state": null,
+    "screen_brightness": null
+  },
+  "gpu_clock": null,
+  "counters": {
+    "draw_commands": 61,
+    "layers": 2,
+    "bytes_uploaded": 0,
+    "dispatches": null,
+    "passes": null,
+    "passes_culled": null,
+    "picture_tiles_invalidated": null,
+    "picture_tiles_composed": null,
+    "surface_pixels": null,
+    "damaged_surface_pixels": null,
+    "memory_gpu_bytes": null,
+    "memory_cpu_bytes": null,
+    "memory_backdrop_capture_bytes": null,
+    "memory_backdrop_capture_format": null,
+    "memory_filter_target_bytes": null,
+    "memory_filter_image_bytes": null
+  },
+  "memory": {
+    "idle": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 11518648
+        },
+        "metal_allocated_bytes": {
+          "measured": 1130496
+        }
+      }
+    },
+    "preparation": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 13697720
+        },
+        "metal_allocated_bytes": {
+          "measured": 48365568
+        }
+      }
+    },
+    "warmup_peak": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 189792976
+        },
+        "metal_allocated_bytes": {
+          "measured": 49741824
+        }
+      }
+    },
+    "steady": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 189940432
+        },
+        "metal_allocated_bytes": {
+          "measured": 50053120
+        }
+      }
+    },
+    "post_retire": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 189940432
+        },
+        "metal_allocated_bytes": {
+          "measured": 50053120
+        }
+      }
+    },
+    "peak": {
+      "engine": {
+        "unavailable": "Vello hybrid does not expose engine memory"
+      },
+      "wgpu_allocator": {
+        "unavailable": "wgpu backend Metal returns no allocator report"
+      },
+      "skia_budgeted": {
+        "unavailable": "Vello hybrid has no Skia budget"
+      },
+      "process": {
+        "platform": "apple",
+        "phys_footprint_bytes": {
+          "measured": 189940432
+        },
+        "metal_allocated_bytes": {
+          "measured": 50053120
+        }
+      }
+    },
+    "samples": 32
+  },
+  "device": {
+    "adapter": "Apple M4 GPU",
+    "backend": "Metal",
+    "driver": "",
+    "driver_info": "",
+    "vendor": 0,
+    "device": 0,
+    "target_format": "Rgba8Unorm",
+    "cpu": null,
+    "thermal_celsius": null
+  }
+}
