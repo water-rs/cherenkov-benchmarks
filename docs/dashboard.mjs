@@ -241,7 +241,12 @@ async function main() {
     ['gpu_p50_ms','GPU p50'], ['cpu_p50_ms','CPU p50'], ['achieved_hz','Achieved Hz'],
     ['energy_mj','Energy'], ['process_mem_mib','Process memory'], ['driver_gpu_mem_mib','Driver GPU memory'],
   ], renderSnapshot, ['cpu_p50_ms','latency_p50_ms','latency_p99_ms','gpu_p50_ms','frame_p50_ms','frame_p99_ms','achieved_hz','energy_mj','process_mem_mib']);
-  options('snapshotRun',data.runs.map((r,i) => [String(i),r.provenance.run_id]));
+  options('snapshotRun',data.runs.map((r,i) => {
+    const stamp = r.provenance.commit_date || r.provenance.recorded_at || r.provenance.date;
+    const label = stamp && stamp.includes('T') ? date(stamp) : (stamp ?? r.provenance.run_id);
+    const sha = (r.provenance.commit ?? '').slice(0, 10);
+    return [String(i), sha ? `${label} · ${sha}` : label];
+  }));
   $('snapshotRun').value = String(data.runs.length-1);
   function selectSnapshotDevice() {
     const run = data.runs[Number($('snapshotRun').value)];
