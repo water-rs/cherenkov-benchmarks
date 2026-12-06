@@ -370,6 +370,20 @@ def build_dashboard(docs):
     (docs / "index.html").write_text(html)
 
 
+def _run_sort_key(run):
+    from datetime import datetime, timezone
+    prov = run.get("provenance") or {}
+    raw_ts = prov.get("commit_date") or prov.get("recorded_at") or ""
+    if raw_ts:
+        dt = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        ts = dt.timestamp()
+    else:
+        ts = 0.0
+    return (ts, prov.get("run_id") or "")
+
+
 def main():
     import sys
     all_runs = []
@@ -377,6 +391,7 @@ def main():
         rdir = os.path.join(RUNS_DIR, entry)
         if os.path.isfile(os.path.join(rdir, "provenance.json")):
             all_runs.append(aggregate_run(rdir))
+    all_runs.sort(key=_run_sort_key)
     history = []
     for path in sorted((Path(REPO_ROOT) / "statistics").glob("*.jsonl")):
         history.extend(json.loads(line) for line in path.read_text().splitlines())
