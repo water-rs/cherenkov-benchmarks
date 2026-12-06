@@ -419,35 +419,6 @@ def render_svgs(latest_run, assets_dir):
         plt.savefig(os.path.join(assets_dir, f"{dev_key}_cpu_comparison.svg"))
         plt.close()
 
-        # Combined GPU vs CPU Unpaced SVG (when both measured at identical resolution)
-        unpaced = dev.get("modes", {}).get("unpaced", {})
-        if "gpu" in unpaced and "cpu" in unpaced:
-            u_gpu_res = _backend_resolution_label(unpaced["gpu"], "")
-            u_cpu_res = _backend_resolution_label(unpaced["cpu"], "")
-            if u_gpu_res and u_gpu_res == u_cpu_res:
-                combined_engines = [
-                    *[(eng, unpaced["gpu"], colors_gpu[eng]) for eng in gpu_engines],
-                    *[(eng, unpaced["cpu"], colors_cpu[eng]) for eng in cpu_engines],
-                ]
-                fig, ax = plt.subplots(figsize=(15.5, 5.6))
-                w = 0.115
-                offset_mid = (len(combined_engines) - 1) / 2.0
-                for i, (eng, src, col) in enumerate(combined_engines):
-                    vals = [src[sc][eng]["latency_p50_ms"] for sc in SCENES]
-                    vals = [v if v is not None else np.nan for v in vals]
-                    ax.bar(x + (i - offset_mid) * w, vals, w, label=eng, color=col, edgecolor="white", linewidth=0.5, zorder=3)
-                ax.axhline(1000.0 / 120.0, color="#EF4444", linestyle=":", linewidth=1.3, label="GPU 120 Hz (8.33 ms)", zorder=4)
-                ax.axhline(1000.0 / 60.0, color="#0D9488", linestyle=":", linewidth=1.3, label="CPU 60 Hz (16.67 ms)", zorder=4)
-                ax.set_title(f"{dev_name} ({u_gpu_res}, Unpaced Full Load) — GPU vs CPU Latency p50 (lower is better)", pad=10)
-                ax.set_ylabel("Milliseconds (ms)")
-                ax.set_xticks(x)
-                ax.set_xticklabels(SCENES, fontweight="bold")
-                ax.set_ylim(0, max(20, ax.get_ylim()[1] * 1.15))
-                ax.legend(frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8, loc="upper left", ncol=3)
-                plt.tight_layout()
-                plt.savefig(os.path.join(assets_dir, f"{dev_key}_gpu_vs_cpu_unpaced.svg"))
-                plt.close()
-
 
 def build_dashboard(docs):
     """Publish one content-addressed asset graph, including module dependencies."""
