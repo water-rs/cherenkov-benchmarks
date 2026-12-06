@@ -27,7 +27,7 @@
       <div class="plot-panel">
         <div class="plot-heading"><div><h2 data-part="metricTitle">GPU p50</h2><p data-part="historyContext" class="muted"></p></div><div class="delta"><strong data-part="historyDelta">—</strong><span>latest vs first measured commit</span></div></div>
         <div class="chart-box" data-part="historyChartBox"><canvas data-part="historyChart" role="img" aria-label="Performance across commits; values also appear in the table below"></canvas></div>
-        <p class="caption" data-part="historyCaption">Point: median across runs. Band: run minimum–maximum, not a confidence interval.</p>
+        <p class="caption" data-part="historyCaption">Point: median across runs (lower is better). Band: run minimum–maximum, not a confidence interval.</p>
         <p data-part="historyNotice" class="notice" aria-live="polite"></p>
       </div>
       <details class="conditions"><summary>Measurement conditions &amp; limitations</summary><div data-part="conditionsText"></div></details>
@@ -47,9 +47,9 @@
       <div class="toolbar-meta"><span id="snapshotCommit" class="muted"></span></div>
       <div id="snapshotPanels" class="scene-grid"></div>
       <template id="snapshotTemplate"><article class="scene-panel">
-      <div class="plot-panel"><h2 data-part="snapshotTitle">Engine comparison</h2><div class="comparison-chart"><canvas data-part="comparisonChart" role="img" aria-label="Engine comparison; values also appear in the table below"></canvas></div><p class="caption">Median of three independent rounds. All engines shown for the selected scene and device. Lower is better.</p><p data-part="snapshotNote" class="notice"></p></div>
+      <div class="plot-panel"><h2 data-part="snapshotTitle">Engine comparison</h2><div class="comparison-chart"><canvas data-part="comparisonChart" role="img" aria-label="Engine comparison; values also appear in the table below"></canvas></div><p class="caption" data-part="snapshotCaption"></p><p data-part="snapshotNote" class="notice"></p></div>
       <details class="measurements"><summary>Engine measurements</summary><div class="table-heading"><h2>Engine measurements</h2></div>
-      <div class="table-scroll"><table><thead><tr><th>Engine</th><th>Latency p50 · ms</th><th>Latency p99 · ms</th><th>Frame p50 · ms</th><th>GPU p50 · ms</th><th>GPU p99 · ms</th><th>CPU p50 · ms</th><th>Achieved · Hz</th><th>Missed</th><th>Energy · mJ/frame</th><th>Process · MiB</th><th>Driver GPU · MiB</th></tr></thead><tbody data-part="snapshotRows"></tbody></table></div>
+      <div class="table-scroll"><table><thead><tr><th>Engine</th><th title="Median end-to-end time from frame submission to completion (lower is better)">Latency p50 · ms</th><th title="99th-percentile end-to-end time from frame submission to completion (lower is better)">Latency p99 · ms</th><th title="Median wall-clock interval between consecutive completed frames (under 120 Hz pacing, closer to 8.33 ms is steadier; unpaced, lower is better)">Frame p50 · ms</th><th title="Median on-GPU execution time from timestamp queries (lower is better)">GPU p50 · ms</th><th title="99th-percentile on-GPU execution time from timestamp queries (lower is better)">GPU p99 · ms</th><th title="Median CPU-side frame work: lowering/encoding/submit on GPU, or full rasterization on CPU (lower is better)">CPU p50 · ms</th><th title="Sustained completed frames per second (higher is better; capped at 120 Hz when paced)">Achieved · Hz</th><th title="Frames that missed the 120 Hz (8.33 ms) deadline (lower is better)">Missed</th><th title="Energy consumed per rendered frame (lower is better)">Energy · mJ/frame</th><th title="Steady-state process memory: phys_footprint on Apple, PSS on Android (lower is better)">Process · MiB</th><th title="Steady-state driver-reported GPU memory allocation (lower is better)">Driver GPU · MiB</th></tr></thead><tbody data-part="snapshotRows"></tbody></table></div>
 </details>
 </article></template>
     </section>

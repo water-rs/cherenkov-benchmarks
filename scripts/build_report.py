@@ -251,7 +251,7 @@ def render_svgs(latest_run, assets_dir):
 
         # GPU Timing SVG
         fig, axes = plt.subplots(1, 2, figsize=(15, 5.6))
-        fig.suptitle(f"{dev_title} — GPU Execution & Completion Latency", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_title} — GPU Execution & Completion Latency (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle) in enumerate([
             ("gpu_p50_ms", "GPU Execution Time p50 (ms)"),
             ("latency_p50_ms", "Encode-to-completion Latency p50 (ms)"),
@@ -278,7 +278,7 @@ def render_svgs(latest_run, assets_dir):
 
         # GPU Energy & Memory SVG
         fig, axes = plt.subplots(1, 3, figsize=(19.5, 5.8))
-        fig.suptitle(f"{dev_title} — Energy & Unified Driver GPU Memory", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_title} — Energy & Unified Driver GPU Memory (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle, ylabel, fmt) in enumerate([
             ("energy_mj", "Energy per Frame", "mJ / frame", "{:.2f}"),
             ("driver_gpu_mem_mib", "Driver GPU Memory (MTLDevice / dumpsys gpumem)", "MiB (Steady)", "{:.1f}"),
@@ -320,7 +320,7 @@ def render_svgs(latest_run, assets_dir):
 
         # CPU Rasterizer SVG
         fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.4))
-        fig.suptitle(f"{dev_title} — CPU Rasterizers at Scene Resolution", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_title} — CPU Rasterizers at 1024×2216 Unpaced (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle, ylabel, fmt) in enumerate([
             ("cpu_p50_ms", "CPU Render Time p50 (ms)", "Milliseconds (ms)", "{:.1f}"),
             ("process_mem_mib", "Process Memory (MiB)", "MiB (Steady)", "{:.1f}"),

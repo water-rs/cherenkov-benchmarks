@@ -264,18 +264,57 @@ async function main() {
       const bars = new Chart(part('comparisonChart'), {type:'bar',data:{labels:[],datasets:[]},options:barOptions,plugins:[budgetLabel]});
       charts.snapshot.push(bars);
     const entries = Object.entries(run.devices[deviceKey][backend][scene]);
-    entries.sort((a,b) => (finite(a[1][metric]) ? a[1][metric] : Infinity) - (finite(b[1][metric]) ? b[1][metric] : Infinity));
+    const isPaced = backend === 'gpu';
+    const targetMs = 1000 / 120;
+    const metricRank = value => {
+      if (!finite(value)) return [2, Infinity];
+      if (metric === 'achieved_hz') return [0, -value];
+      if (isPaced && (metric === 'frame_p50_ms' || metric === 'frame_p99_ms')) {
+        return [value > targetMs ? 1 : 0, Math.abs(value - targetMs)];
+      }
+      return [0, value];
+    };
+    entries.sort((a,b) => {
+      const [ga, va] = metricRank(a[1][metric]), [gb, vb] = metricRank(b[1][metric]);
+      return ga !== gb ? ga - gb : va - vb;
+    });
+    const metricDescriptions = {
+      latency_p50_ms: 'End-to-end submit-to-completion time per frame. Lower is better.',
+      latency_p99_ms: '99th-percentile submit-to-completion time per frame. Lower is better.',
+      frame_p50_ms: isPaced
+        ? 'Wall-clock interval between consecutive completed frames under 120 Hz pacing. Closer to 8.33 ms is steadier; above 8.33 ms means dropped frames; below 8.33 ms is pacing jitter, not faster rendering.'
+        : 'Wall-clock interval between consecutive completed frames (unpaced). Lower is better.',
+      frame_p99_ms: isPaced
+        ? '99th-percentile interval between consecutive completed frames under 120 Hz pacing. Closer to 8.33 ms is steadier; spikes above 8.33 ms indicate missed deadlines.'
+        : '99th-percentile interval between consecutive completed frames (unpaced). Lower is better.',
+      gpu_p50_ms: 'On-GPU execution time from timestamp queries. Lower is better (omitted where an engine does not report GPU timestamps).',
+      cpu_p50_ms: isPaced
+        ? 'CPU-side frame work (lowering, encoding, and submission). Lower is better.'
+        : 'Full CPU software rasterization time per frame (unpaced). Lower is better.',
+      achieved_hz: isPaced
+        ? 'Sustained completed frame rate under 120 Hz pacing. Higher is better (capped at 120 Hz).'
+        : 'Sustained completed frame rate (unpaced). Higher is better.',
+      energy_mj: 'Energy consumed per rendered frame. Lower is better.',
+      process_mem_mib: 'Steady-state process memory footprint (phys_footprint on Apple, PSS on Android). Lower is better.',
+      driver_gpu_mem_mib: 'Steady-state driver-reported GPU memory allocation. Lower is better.',
+    };
     part('snapshotTitle').textContent = `${scene} · ${selected('snapshotMetric').textContent} · ${metric.endsWith('_ms') ? 'ms' : metric === 'achieved_hz' ? 'Hz' : metric.endsWith('_mib') ? 'MiB' : 'mJ/frame'}`;
+    part('snapshotCaption').textContent = `Median of three independent rounds. ${metricDescriptions[metric] ?? 'Lower is better.'}`;
     bars.data.labels = entries.map(([engine]) => engine);
     bars.data.datasets = [
       {data:entries.map(([,r]) => finite(r[metric]) ? r[metric] : null),backgroundColor:entries.map(([e]) => colors[e] ?? '#777'),barThickness:18},
-      ...(metric.endsWith('_ms') ? [{type:'line',label:'120 Hz (8.33 ms)',data:entries.map(() => 8.333),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]
-        : metric === 'achieved_hz' ? [{type:'line',label:'120 Hz',data:entries.map(() => 120),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}] : []),
+      ...(metric.endsWith('_ms') ? [{type:'line',label:'120 Hz budget (8.33 ms)',data:entries.map(() => 8.333),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]
+        : metric === 'achieved_hz' && isPaced ? [{type:'line',label:'120 Hz cap',data:entries.map(() => 120),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}] : []),
     ];
     bars.options.plugins.budgetLabel = metric.endsWith('_ms') ? {display:true,axis:'x',value:8.333,text:'120 Hz'}
-      : metric === 'achieved_hz' ? {display:true,axis:'x',value:120,text:'120 Hz'} : {display:false};
+      : metric === 'achieved_hz' && isPaced ? {display:true,axis:'x',value:120,text:'120 Hz'} : {display:false};
     bars.update();
-    part('snapshotNote').textContent = (scene === 'ui-list' ? 'This historical ui-list workload is static; it does not measure scrolling. ' : '') +
+    const devMeta = run.provenance.devices?.[deviceKey] ?? {};
+    const backendNote = isPaced
+      ? `GPU runs at native resolution (${devMeta.native_resolution ?? 'native'}) with 120 Hz pacing (DVFS may downclock idle frames). `
+      : 'CPU runs unpaced at scene resolution (1024×2216), driving CPU cores at full throughput — not directly comparable to 120 Hz paced native-resolution GPU runs. ';
+    part('snapshotNote').textContent = backendNote +
+      (scene === 'ui-list' ? 'This historical ui-list workload is static; it does not measure scrolling. ' : '') +
       (deviceKey === 'pixel-9-pro' ? 'Energy: selected whole-device GPU, prime-CPU and memory rails; not app-exclusive.' : 'Energy: process-attributed; not GPU-only.') +
       (entries.every(([,r]) => !finite(r[metric])) ? ' Selected metric is not reported for this backend.' : '');
     part('snapshotRows').replaceChildren();
