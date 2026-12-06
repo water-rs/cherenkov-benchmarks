@@ -12,6 +12,21 @@ BUNDLE = "dev.cherenkov.bench"
 SCENES = ["chart", "text-page", "ui-list", "map", "effects"]
 GPU_ENGINES = ["cherenkov", "skia-metal", "vello-classic", "vello-hybrid"]
 CPU_ENGINES = ["cherenkov-cpu", "skia-cpu", "vello-cpu"]
+MODE_SPECS = {
+    "gpu-paced": (GPU_ENGINES, 120, 30, 120, 240),
+    "gpu-unpaced": (GPU_ENGINES, None, 30, 120, 240),
+    "cpu-paced": (CPU_ENGINES, 60, 10, 60, 300),
+    "cpu-unpaced": (CPU_ENGINES, None, 10, 60, 300),
+}
+MODE_GROUPS = {
+    "all": ("gpu-paced", "gpu-unpaced", "cpu-paced", "cpu-unpaced"),
+    "gpu": ("gpu-paced", "gpu-unpaced"),
+    "cpu": ("cpu-paced", "cpu-unpaced"),
+    "gpu-paced": ("gpu-paced",),
+    "gpu-unpaced": ("gpu-unpaced",),
+    "cpu-paced": ("cpu-paced",),
+    "cpu-unpaced": ("cpu-unpaced",),
+}
 
 
 def run_cmd(cmd, timeout=300):
@@ -98,8 +113,8 @@ def run_one_launch(run_id: str, args_list: list[list[str]], dest_dir: pathlib.Pa
 def main():
     parser = runner_arguments("Run and automatically archive Apple hardware benchmarks")
     parser.add_argument("--native", required=True, metavar="WIDTHxHEIGHT",
-                        help="Native GPU surface size for the selected device")
-    parser.add_argument("--mode", choices=("all", "gpu", "cpu"), default="all")
+                        help="Native surface size shared across GPU and CPU runs")
+    parser.add_argument("--mode", choices=tuple(MODE_GROUPS.keys()), default="all")
     parser.add_argument("--scenes", nargs="+", choices=SCENES + ["ui-list-scroll"], default=SCENES)
     options = parser.parse_args()
     metadata = json.loads(options.metadata.read_text())
@@ -122,53 +137,38 @@ def main():
 
 
 def measure(options, journal):
-    mode = options.mode
     out_root = options.output
     out_root.mkdir(parents=True, exist_ok=True)
 
-    if mode in ("all", "gpu"):
-        print(f"=== Running GPU Native ({options.native} @ 120Hz, 3 interleaved rounds) ===", flush=True)
+    for tag in MODE_GROUPS[options.mode]:
+        engines_base, rate_hz, default_warmup, default_frames, timeout = MODE_SPECS[tag]
+        is_cpu = tag.startswith("cpu-")
+        pacing_label = f"{rate_hz} Hz paced" if rate_hz else "unpaced full load"
+        print(f"=== Running {tag} ({options.native}, {pacing_label}, 3 interleaved rounds) ===", flush=True)
         for round_idx in range(3):
-            engines = GPU_ENGINES if round_idx % 2 == 0 else list(reversed(GPU_ENGINES))
+            engines = engines_base if round_idx % 2 == 0 else list(reversed(engines_base))
             for scene in options.scenes:
                 for engine in engines:
-                    run_id = f"gpu-r{round_idx}-{scene}-{engine}"
-                    dest_dir = out_root / "gpu" / f"r{round_idx}" / f"{scene}-{engine}"
-                    args = [[
+                    run_id = f"{tag}-r{round_idx}-{scene}-{engine}"
+                    dest_dir = out_root / tag / f"r{round_idx}" / f"{scene}-{engine}"
+                    frames = "30" if (is_cpu and scene in ("map", "effects")) else str(default_frames)
+                    warmup = "5" if (is_cpu and scene in ("map", "effects")) else str(default_warmup)
+                    cmd = [
                         "measure",
                         "--engine", engine,
                         "--scene", f"Documents/scenes/perf/{scene}",
                         "--native", options.native,
-                        "--rate", "120",
-                        "--energy",
-                        "--wait-for-completion",
-                        "--warmup", "30",
-                        "--frames", "120",
-                        "--out", "Documents/out/measure.json",
-                    ]]
-                    run_one_launch(run_id, args, dest_dir, options.device, out_root, journal)
-
-    if mode in ("all", "cpu"):
-        print("=== Running CPU (scene resolution, 3 interleaved rounds) ===", flush=True)
-        for round_idx in range(3):
-            engines = CPU_ENGINES if round_idx % 2 == 0 else list(reversed(CPU_ENGINES))
-            for scene in options.scenes:
-                for engine in engines:
-                    run_id = f"cpu-r{round_idx}-{scene}-{engine}"
-                    dest_dir = out_root / "cpu" / f"r{round_idx}" / f"{scene}-{engine}"
-                    frames = "30" if scene in ("map", "effects") else "60"
-                    warmup = "5" if scene in ("map", "effects") else "10"
-                    args = [[
-                        "measure",
-                        "--engine", engine,
-                        "--scene", f"Documents/scenes/perf/{scene}",
+                    ]
+                    if rate_hz is not None:
+                        cmd.extend(["--rate", str(rate_hz)])
+                    cmd.extend([
                         "--energy",
                         "--wait-for-completion",
                         "--warmup", warmup,
                         "--frames", frames,
                         "--out", "Documents/out/measure.json",
-                    ]]
-                    run_one_launch(run_id, args, dest_dir, options.device, out_root, journal, timeout=300)
+                    ])
+                    run_one_launch(run_id, [cmd], dest_dir, options.device, out_root, journal, timeout=timeout)
 
 
 if __name__ == "__main__":

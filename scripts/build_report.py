@@ -4,7 +4,6 @@ Aggregates raw JSON runs under runs/<run_id>/ into runs/<run_id>/summary.json
 and docs/data.json for the interactive GitHub Pages dashboard.
 """
 import hashlib
-import glob
 import json
 import os
 import statistics
@@ -16,6 +15,9 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNS_DIR = os.path.join(REPO_ROOT, "runs")
 DOCS_DIR = os.path.join(REPO_ROOT, "docs")
 SCENES = ["chart", "text-page", "ui-list", "map", "effects"]
+IPAD_GPU_ENGINES = ["cherenkov", "skia-metal", "vello-classic", "vello-hybrid"]
+PIXEL_GPU_ENGINES = ["cherenkov", "skia-vulkan", "vello-classic", "vello-hybrid"]
+CPU_ENGINES = ["cherenkov-cpu", "skia-cpu", "vello-cpu"]
 
 
 def p50(vals):
@@ -43,6 +45,18 @@ def parse_measure_json(path):
         if sample.get("completion_interval_seconds") is not None
     ]
     pacing = d.get("pacing") or {}
+    frame_p50_ms = p50(frame)
+    achieved_hz = pacing.get("achieved_hz")
+    if achieved_hz is None:
+        completed = [
+            sample["completed_seconds"]
+            for sample in samples
+            if sample.get("completed_seconds") is not None
+        ]
+        if len(completed) >= 2 and completed[-1] > completed[0]:
+            achieved_hz = (len(completed) - 1) / (completed[-1] - completed[0])
+        elif frame_p50_ms is not None and frame_p50_ms > 0:
+            achieved_hz = 1000.0 / frame_p50_ms
 
     energy = d.get("energy") or {}
     rails = energy.get("rails") or {}
@@ -75,6 +89,9 @@ def parse_measure_json(path):
     ) / (1024.0 * 1024.0)
 
     return {
+        "width": d.get("width"),
+        "height": d.get("height"),
+        "requested_hz": pacing.get("requested_hz"),
         "prepare_ms": (d.get("prepare_seconds") or 0.0) * 1000.0,
         "cpu_p50_ms": p50(cpu),
         "gpu_timing_unavailable": d.get("gpu_timing_unavailable"),
@@ -82,9 +99,9 @@ def parse_measure_json(path):
         "gpu_p99_ms": p99(gpu),
         "latency_p50_ms": p50(latency),
         "latency_p99_ms": p99(latency),
-        "frame_p50_ms": p50(frame),
+        "frame_p50_ms": frame_p50_ms,
         "frame_p99_ms": p99(frame),
-        "achieved_hz": pacing.get("achieved_hz"),
+        "achieved_hz": achieved_hz,
         "missed_deadlines": pacing.get("missed_deadlines"),
         "energy_mj": energy_mj,
         "gpu_rail_mj": gpu_mj,
@@ -93,111 +110,163 @@ def parse_measure_json(path):
     }
 
 
+def _aggregate_gpu_rounds(rounds, include_gpu_rail=False, override_gpu_mem_mib=None):
+    row = {
+        "width": rounds[0]["width"],
+        "height": rounds[0]["height"],
+        "requested_hz": rounds[0]["requested_hz"],
+        "gpu_timing_unavailable": rounds[0]["gpu_timing_unavailable"],
+        "gpu_p50_ms": p50([x["gpu_p50_ms"] for x in rounds]),
+        "gpu_p99_ms": p50([x["gpu_p99_ms"] for x in rounds]),
+        "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
+        "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
+        "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
+        "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
+        "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
+        "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
+        "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
+        "energy_mj": p50([x["energy_mj"] for x in rounds]),
+        "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
+        "driver_gpu_mem_mib": (
+            override_gpu_mem_mib
+            if override_gpu_mem_mib is not None
+            else p50([x["driver_gpu_mem_mib"] for x in rounds])
+        ),
+    }
+    if include_gpu_rail:
+        row["gpu_rail_mj"] = p50([x["gpu_rail_mj"] for x in rounds])
+    return row
+
+
+def _aggregate_cpu_rounds(rounds):
+    return {
+        "width": rounds[0]["width"],
+        "height": rounds[0]["height"],
+        "requested_hz": rounds[0]["requested_hz"],
+        "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
+        "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
+        "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
+        "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
+        "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
+        "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
+        "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
+        "energy_mj": p50([x["energy_mj"] for x in rounds]),
+        "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
+    }
+
+
+def _finalize_device_data(modes):
+    data = {"modes": modes}
+    default_gpu = modes.get("paced", {}).get("gpu") or modes.get("unpaced", {}).get("gpu")
+    default_cpu = modes.get("unpaced", {}).get("cpu") or modes.get("paced", {}).get("cpu")
+    if default_gpu is not None:
+        data["gpu"] = default_gpu
+    if default_cpu is not None:
+        data["cpu"] = default_cpu
+    return data
+
+
 def aggregate_run(run_dir):
     prov_path = os.path.join(run_dir, "provenance.json")
-    prov = json.load(open(prov_path)) if os.path.exists(prov_path) else {}
+    if os.path.exists(prov_path):
+        with open(prov_path) as f:
+            prov = json.load(f)
+    else:
+        prov = {}
     out = {"provenance": prov, "devices": {}}
 
     # iPad Pro M4
     ipad_dir = os.path.join(run_dir, "ipad-pro-m4")
     if os.path.isdir(ipad_dir):
-        ipad_data = {"gpu": {}, "cpu": {}}
-        for sc in SCENES:
-            ipad_data["gpu"][sc] = {}
-            for eng in ["cherenkov", "skia-metal", "vello-classic", "vello-hybrid"]:
-                rounds = [
-                    parse_measure_json(os.path.join(ipad_dir, "gpu", f"r{r}", f"{sc}-{eng}", "measure.json"))
-                    for r in range(3)
-                ]
-                mem_path = os.path.join(ipad_dir, "metal-mem", f"{sc}-{eng}", "measure.json")
-                metal_mib = parse_measure_json(mem_path)["driver_gpu_mem_mib"] if os.path.exists(mem_path) else 0.0
-                ipad_data["gpu"][sc][eng] = {
-                    "gpu_timing_unavailable": rounds[0]["gpu_timing_unavailable"],
-                    "gpu_p50_ms": p50([x["gpu_p50_ms"] for x in rounds]),
-                    "gpu_p99_ms": p50([x["gpu_p99_ms"] for x in rounds]),
-                    "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
-                    "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
-                    "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
-                    "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
-                    "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
-                    "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
-                    "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
-                    "energy_mj": p50([x["energy_mj"] for x in rounds]),
-                    "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
-                    "driver_gpu_mem_mib": metal_mib,
-                }
-            ipad_data["cpu"][sc] = {}
-            for eng in ["cherenkov-cpu", "skia-cpu", "vello-cpu"]:
-                rounds = [
-                    parse_measure_json(os.path.join(ipad_dir, "cpu", f"r{r}", f"{sc}-{eng}", "measure.json"))
-                    for r in range(3)
-                ]
-                ipad_data["cpu"][sc][eng] = {
-                    "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
-                    "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
-                    "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
-                    "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
-                    "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
-                    "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
-                    "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
-                    "energy_mj": p50([x["energy_mj"] for x in rounds]),
-                    "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
-                }
-        out["devices"]["ipad-pro-m4"] = ipad_data
-
-    def pixel_report(filename):
-        references = prov.get("reports", {}).get("pixel-9-pro")
-        path = (os.path.join(REPO_ROOT, references[filename]) if references is not None
-                else os.path.join(p9_dir, filename))
-        return parse_measure_json(path)
+        ipad_modes = {}
+        mode_specs = [
+            ("paced", "gpu", ["gpu-paced", "gpu"], IPAD_GPU_ENGINES),
+            ("unpaced", "gpu", ["gpu-unpaced"], IPAD_GPU_ENGINES),
+            ("paced", "cpu", ["cpu-paced"], CPU_ENGINES),
+            ("unpaced", "cpu", ["cpu-unpaced", "cpu"], CPU_ENGINES),
+        ]
+        for mode_key, backend_key, candidates, engines in mode_specs:
+            subdir = next((c for c in candidates if os.path.isdir(os.path.join(ipad_dir, c))), None)
+            if subdir is None:
+                continue
+            bucket = {}
+            for sc in SCENES:
+                bucket[sc] = {}
+                for eng in engines:
+                    rounds = [
+                        parse_measure_json(os.path.join(ipad_dir, subdir, f"r{r}", f"{sc}-{eng}", "measure.json"))
+                        for r in range(3)
+                    ]
+                    if backend_key == "gpu":
+                        mem_path = os.path.join(ipad_dir, "metal-mem", f"{sc}-{eng}", "measure.json")
+                        metal_mib = (
+                            parse_measure_json(mem_path)["driver_gpu_mem_mib"]
+                            if os.path.exists(mem_path)
+                            else None
+                        )
+                        bucket[sc][eng] = _aggregate_gpu_rounds(rounds, override_gpu_mem_mib=metal_mib)
+                    else:
+                        bucket[sc][eng] = _aggregate_cpu_rounds(rounds)
+            ipad_modes.setdefault(mode_key, {})[backend_key] = bucket
+        out["devices"]["ipad-pro-m4"] = _finalize_device_data(ipad_modes)
 
     # Pixel 9 Pro
     p9_dir = os.path.join(run_dir, "pixel-9-pro")
-    if os.path.isdir(p9_dir) or "pixel-9-pro" in prov.get("reports", {}):
-        p9_data = {"gpu": {}, "cpu": {}}
-        for sc in SCENES:
-            p9_data["gpu"][sc] = {}
-            for eng in ["cherenkov", "skia-vulkan", "vello-classic", "vello-hybrid"]:
-                rounds = [
-                    pixel_report(f"gpu_r{r}_{sc}_{eng}.json")
-                    for r in range(3)
-                ]
-                p9_data["gpu"][sc][eng] = {
-                    "gpu_timing_unavailable": rounds[0]["gpu_timing_unavailable"],
-                    "gpu_p50_ms": p50([x["gpu_p50_ms"] for x in rounds]),
-                    "gpu_p99_ms": p50([x["gpu_p99_ms"] for x in rounds]),
-                    "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
-                    "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
-                    "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
-                    "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
-                    "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
-                    "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
-                    "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
-                    "energy_mj": p50([x["energy_mj"] for x in rounds]),
-                    "gpu_rail_mj": p50([x["gpu_rail_mj"] for x in rounds]),
-                    "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
-                    "driver_gpu_mem_mib": p50([x["driver_gpu_mem_mib"] for x in rounds]),
-                }
-            p9_data["cpu"][sc] = {}
-            for eng in ["cherenkov-cpu", "skia-cpu", "vello-cpu"]:
-                rounds = [
-                    pixel_report(f"cpu_r{r}_{sc}_{eng}.json")
-                    for r in range(3)
-                ]
-                p9_data["cpu"][sc][eng] = {
-                    "cpu_p50_ms": p50([x["cpu_p50_ms"] for x in rounds]),
-                    "latency_p50_ms": p50([x["latency_p50_ms"] for x in rounds]),
-                    "latency_p99_ms": p50([x["latency_p99_ms"] for x in rounds]),
-                    "frame_p50_ms": p50([x["frame_p50_ms"] for x in rounds]),
-                    "frame_p99_ms": p50([x["frame_p99_ms"] for x in rounds]),
-                    "achieved_hz": p50([x["achieved_hz"] for x in rounds]),
-                    "missed_deadlines": p50([x["missed_deadlines"] for x in rounds]),
-                    "energy_mj": p50([x["energy_mj"] for x in rounds]),
-                    "process_mem_mib": p50([x["process_mem_mib"] for x in rounds]),
-                }
-        out["devices"]["pixel-9-pro"] = p9_data
+    references = prov.get("reports", {}).get("pixel-9-pro")
+
+    def pixel_has(filename):
+        if references is not None:
+            return filename in references
+        return os.path.isfile(os.path.join(p9_dir, filename))
+
+    def pixel_report(filename):
+        path = (
+            os.path.join(REPO_ROOT, references[filename])
+            if references is not None
+            else os.path.join(p9_dir, filename)
+        )
+        return parse_measure_json(path)
+
+    if os.path.isdir(p9_dir) or references is not None:
+        p9_modes = {}
+        mode_specs = [
+            ("paced", "gpu", ["gpu-paced", "gpu"], PIXEL_GPU_ENGINES),
+            ("unpaced", "gpu", ["gpu-unpaced"], PIXEL_GPU_ENGINES),
+            ("paced", "cpu", ["cpu-paced"], CPU_ENGINES),
+            ("unpaced", "cpu", ["cpu-unpaced", "cpu"], CPU_ENGINES),
+        ]
+        for mode_key, backend_key, candidates, engines in mode_specs:
+            prefix = next(
+                (c for c in candidates if pixel_has(f"{c}_r0_{SCENES[0]}_{engines[0]}.json")),
+                None,
+            )
+            if prefix is None:
+                continue
+            bucket = {}
+            for sc in SCENES:
+                bucket[sc] = {}
+                for eng in engines:
+                    rounds = [
+                        pixel_report(f"{prefix}_r{r}_{sc}_{eng}.json")
+                        for r in range(3)
+                    ]
+                    if backend_key == "gpu":
+                        bucket[sc][eng] = _aggregate_gpu_rounds(rounds, include_gpu_rail=True)
+                    else:
+                        bucket[sc][eng] = _aggregate_cpu_rounds(rounds)
+            p9_modes.setdefault(mode_key, {})[backend_key] = bucket
+        out["devices"]["pixel-9-pro"] = _finalize_device_data(p9_modes)
 
     return out
+
+
+def _backend_resolution_label(backend_map, fallback):
+    for scenes in backend_map.values():
+        for row in scenes.values():
+            w, h = row.get("width"), row.get("height")
+            if w and h:
+                return f"{w}×{h}"
+    return fallback
 
 
 def render_svgs(latest_run, assets_dir):
@@ -230,28 +299,30 @@ def render_svgs(latest_run, assets_dir):
         "vello-hybrid": "#8B5CF6",
     }
     colors_cpu = {
-        "cherenkov-cpu": "#2563EB",
-        "skia-cpu": "#10B981",
-        "vello-cpu": "#F59E0B",
+        "cherenkov-cpu": "#0D9488",
+        "skia-cpu": "#D97706",
+        "vello-cpu": "#60A5FA",
     }
 
     x = np.arange(len(SCENES))
     width = 0.20
     width_cpu = 0.25
 
-    for dev_key, dev_title in [
-        ("ipad-pro-m4", "iPad Pro 13-inch (M4 Metal, 2752×2064 @ 120 Hz)"),
-        ("pixel-9-pro", "Pixel 9 Pro (Tensor G4 / Mali-G715 Vulkan, 960×2142 @ 120 Hz)"),
+    for dev_key, dev_name in [
+        ("ipad-pro-m4", "iPad Pro 13-inch (M4 Metal)"),
+        ("pixel-9-pro", "Pixel 9 Pro (Tensor G4 / Mali-G715 Vulkan)"),
     ]:
         if dev_key not in latest_run["devices"]:
             continue
         dev = latest_run["devices"][dev_key]
         gpu_engines = list(dev["gpu"]["chart"].keys())
         cpu_engines = list(dev["cpu"]["chart"].keys())
+        gpu_res = _backend_resolution_label(dev["gpu"], "native")
+        cpu_res = _backend_resolution_label(dev["cpu"], "native")
 
         # GPU Timing SVG
         fig, axes = plt.subplots(1, 2, figsize=(15, 5.6))
-        fig.suptitle(f"{dev_title} — GPU Execution & Completion Latency (lower is better)", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_name} ({gpu_res} @ 120 Hz) — GPU Execution & Completion Latency (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle) in enumerate([
             ("gpu_p50_ms", "GPU Execution Time p50 (ms)"),
             ("latency_p50_ms", "Encode-to-completion Latency p50 (ms)"),
@@ -265,7 +336,7 @@ def render_svgs(latest_run, assets_dir):
                     if not np.isfinite(v):
                         continue
                     ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + (max(v for v in vals if np.isfinite(v)) * 0.02), f"{v:.2f}" if v < 10 else f"{v:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
-            ax.axhline(8.333, color="#EF4444", linestyle=":", linewidth=1.4, label="120 Hz Budget (8.33 ms)", zorder=4)
+            ax.axhline(1000.0 / 120.0, color="#EF4444", linestyle=":", linewidth=1.4, label="120 Hz Budget (8.33 ms)", zorder=4)
             ax.set_title(mtitle, pad=10)
             ax.set_ylabel("Milliseconds (ms)")
             ax.set_xticks(x)
@@ -278,7 +349,7 @@ def render_svgs(latest_run, assets_dir):
 
         # GPU Energy & Memory SVG
         fig, axes = plt.subplots(1, 3, figsize=(19.5, 5.8))
-        fig.suptitle(f"{dev_title} — Energy & Unified Driver GPU Memory (lower is better)", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_name} ({gpu_res} @ 120 Hz) — Energy & Unified Driver GPU Memory (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle, ylabel, fmt) in enumerate([
             ("energy_mj", "Energy per Frame", "mJ / frame", "{:.2f}"),
             ("driver_gpu_mem_mib", "Driver GPU Memory (MTLDevice / dumpsys gpumem)", "MiB (Steady)", "{:.1f}"),
@@ -320,7 +391,7 @@ def render_svgs(latest_run, assets_dir):
 
         # CPU Rasterizer SVG
         fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.4))
-        fig.suptitle(f"{dev_title} — CPU Rasterizers at 1024×2216 Unpaced (lower is better)", fontsize=14, fontweight="bold", y=0.98)
+        fig.suptitle(f"{dev_name} — CPU Rasterizers at {cpu_res} Unpaced (lower is better)", fontsize=14, fontweight="bold", y=0.98)
         for idx, (mkey, mtitle, ylabel, fmt) in enumerate([
             ("cpu_p50_ms", "CPU Render Time p50 (ms)", "Milliseconds (ms)", "{:.1f}"),
             ("process_mem_mib", "Process Memory (MiB)", "MiB (Steady)", "{:.1f}"),
@@ -334,15 +405,48 @@ def render_svgs(latest_run, assets_dir):
                     if not np.isfinite(v):
                         continue
                     ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + (max(v for v in vals if np.isfinite(v)) * 0.02), fmt.format(v), ha="center", va="bottom", fontsize=8, fontweight="bold")
+            if mkey == "cpu_p50_ms":
+                ax.axhline(1000.0 / 60.0, color="#0D9488", linestyle=":", linewidth=1.4, label="60 Hz Budget (16.67 ms)", zorder=4)
+                ax.set_ylim(0, max(20, ax.get_ylim()[1] * 1.15))
+            else:
+                ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
             ax.set_title(mtitle, pad=10)
             ax.set_ylabel(ylabel)
             ax.set_xticks(x)
             ax.set_xticklabels(SCENES, fontweight="bold")
-            ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
             ax.legend(frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8.5, loc="upper left")
         plt.tight_layout(rect=[0, 0, 1, 0.93])
         plt.savefig(os.path.join(assets_dir, f"{dev_key}_cpu_comparison.svg"))
         plt.close()
+
+        # Combined GPU vs CPU Unpaced SVG (when both measured at identical resolution)
+        unpaced = dev.get("modes", {}).get("unpaced", {})
+        if "gpu" in unpaced and "cpu" in unpaced:
+            u_gpu_res = _backend_resolution_label(unpaced["gpu"], "")
+            u_cpu_res = _backend_resolution_label(unpaced["cpu"], "")
+            if u_gpu_res and u_gpu_res == u_cpu_res:
+                combined_engines = [
+                    *[(eng, unpaced["gpu"], colors_gpu[eng]) for eng in gpu_engines],
+                    *[(eng, unpaced["cpu"], colors_cpu[eng]) for eng in cpu_engines],
+                ]
+                fig, ax = plt.subplots(figsize=(15.5, 5.6))
+                w = 0.115
+                offset_mid = (len(combined_engines) - 1) / 2.0
+                for i, (eng, src, col) in enumerate(combined_engines):
+                    vals = [src[sc][eng]["latency_p50_ms"] for sc in SCENES]
+                    vals = [v if v is not None else np.nan for v in vals]
+                    ax.bar(x + (i - offset_mid) * w, vals, w, label=eng, color=col, edgecolor="white", linewidth=0.5, zorder=3)
+                ax.axhline(1000.0 / 120.0, color="#EF4444", linestyle=":", linewidth=1.3, label="GPU 120 Hz (8.33 ms)", zorder=4)
+                ax.axhline(1000.0 / 60.0, color="#0D9488", linestyle=":", linewidth=1.3, label="CPU 60 Hz (16.67 ms)", zorder=4)
+                ax.set_title(f"{dev_name} ({u_gpu_res}, Unpaced Full Load) — GPU vs CPU Latency p50 (lower is better)", pad=10)
+                ax.set_ylabel("Milliseconds (ms)")
+                ax.set_xticks(x)
+                ax.set_xticklabels(SCENES, fontweight="bold")
+                ax.set_ylim(0, max(20, ax.get_ylim()[1] * 1.15))
+                ax.legend(frameon=True, facecolor="white", edgecolor="#CBD5E1", fontsize=8, loc="upper left", ncol=3)
+                plt.tight_layout()
+                plt.savefig(os.path.join(assets_dir, f"{dev_key}_gpu_vs_cpu_unpaced.svg"))
+                plt.close()
 
 
 def build_dashboard(docs):
@@ -358,10 +462,13 @@ def build_dashboard(docs):
         return filename
 
     history = publish("history.mjs", (docs / "history.mjs").read_bytes())
+    snapshot_src = (docs / "snapshot.mjs").read_text().replace("'./history.mjs'", repr("./" + history))
+    snapshot = publish("snapshot.mjs", snapshot_src.encode())
     data = publish("data.json", (docs / "data.json").read_bytes())
     style = publish("style.css", (docs / "style.css").read_bytes())
     dashboard = (docs / "dashboard.mjs").read_text()
     dashboard = dashboard.replace("'./history.mjs'", repr("./" + history))
+    dashboard = dashboard.replace("'./snapshot.mjs'", repr("./" + snapshot))
     dashboard = dashboard.replace("fetch('./data.json')", f"fetch(new URL('./{data}', import.meta.url))")
     module = publish("dashboard.mjs", dashboard.encode())
     html = (docs / "index.template.html").read_text()

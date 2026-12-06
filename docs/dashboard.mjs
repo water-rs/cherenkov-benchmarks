@@ -1,7 +1,29 @@
 import {metrics, cherenkovHistory, commitPoints, change, finite} from './history.mjs';
+import {
+  MODES,
+  BACKENDS,
+  GPU_TARGET_HZ,
+  CPU_TARGET_HZ,
+  resolveSelection,
+  scenesForSelection,
+  sceneEntries,
+  metricRank,
+  referenceLines,
+  metricDescription,
+  conditionNotice,
+} from './snapshot.mjs';
 
 const $ = id => document.getElementById(id);
-const colors = {'cherenkov':'#438b5c','cherenkov-cpu':'#438b5c','skia-metal':'#bb713b','skia-vulkan':'#bb713b','skia-cpu':'#bb713b','vello-classic':'#477bd0','vello-hybrid':'#8362b7','vello-cpu':'#477bd0'};
+const colors = {
+  'cherenkov': '#2f855a',
+  'cherenkov-cpu': '#1d9a8c',
+  'skia-metal': '#c06c2b',
+  'skia-vulkan': '#c06c2b',
+  'skia-cpu': '#d69a4a',
+  'vello-classic': '#3b6fd4',
+  'vello-hybrid': '#7c5cbf',
+  'vello-cpu': '#6b9be0',
+};
 const number = value => finite(value) ? value.toLocaleString('en-US', {maximumFractionDigits:3, minimumFractionDigits:3}) : '—';
 const percent = value => finite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}%` : '—';
 const date = value => new Intl.DateTimeFormat('en-US', {dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(value));
@@ -13,6 +35,12 @@ function options(id, entries) {
   select.disabled = !entries.length;
 }
 function selected(id) { return $(id).querySelector('[aria-pressed="true"]'); }
+function setPressed(id, value) {
+  const group = $(id);
+  for (const button of group.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.value === value));
+  }
+}
 function switches(id, entries, onChange, common = entries.map(([value]) => value)) {
   const group = $(id), more = document.createElement('details');
   more.className = 'choice-menu metric-more';
@@ -24,12 +52,13 @@ function switches(id, entries, onChange, common = entries.map(([value]) => value
     button.type = 'button'; button.textContent = label; button.dataset.value = value;
     button.setAttribute('aria-pressed', String(index === 0));
     button.onclick = () => {
+      if (button.disabled) return;
       for (const sibling of group.querySelectorAll('button')) sibling.setAttribute('aria-pressed', String(sibling === button));
       summary.textContent = primary ? 'More' : `More · ${label}`;
       summary.classList.toggle('selected', !primary);
       const wasOpen = more.open; more.open = false;
       if (wasOpen) summary.focus();
-      onChange();
+      onChange(value);
     };
     (primary ? group : list).append(button);
   });
@@ -52,21 +81,37 @@ function chartOptions() {
 const budgetLabel = {
   id:'budgetLabel',
   afterDraw(chart, _args, opts) {
-    if (!opts?.display) return;
-    const meta = chart.getDatasetMeta(chart.data.datasets.length - 1);
-    const point = meta?.data?.[0];
-    if (!point) return;
-    const {ctx, chartArea} = chart;
+    const lines = opts?.lines ?? (opts?.display ? [{axis:opts.axis, value:opts.value, text:opts.text, color:opts.color ?? '#888'}] : []);
+    if (!lines.length) return;
+    const {ctx, chartArea, scales} = chart;
     ctx.save();
-    ctx.fillStyle = '#888';
     ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.textAlign = 'right';
-    if (opts.axis === 'x') {
-      ctx.textBaseline = 'top';
-      ctx.fillText(opts.text, point.x - 4, chartArea.top);
-    } else {
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(opts.text, chartArea.right - 4, point.y - 4);
+    const placedX = [];
+    for (const line of lines) {
+      const axis = line.axis ?? opts.axis ?? 'x';
+      ctx.fillStyle = line.color ?? '#888';
+      if (axis === 'x') {
+        const px = scales.x?.getPixelForValue(line.value);
+        if (!Number.isFinite(px) || px < chartArea.left || px > chartArea.right) continue;
+        const width = ctx.measureText(line.text).width;
+        const preferRight = px - 4 - width < chartArea.left;
+        const align = preferRight ? 'left' : 'right';
+        const tx = preferRight ? px + 4 : px - 4;
+        const left = preferRight ? tx : tx - width;
+        const right = preferRight ? tx + width : tx;
+        let row = 0;
+        while (placedX.some(b => b.row === row && !(right + 6 < b.left || left - 6 > b.right))) row += 1;
+        placedX.push({row, left, right});
+        ctx.textAlign = align;
+        ctx.textBaseline = 'top';
+        ctx.fillText(line.text, tx, chartArea.top + row * 14);
+      } else {
+        const py = scales.y?.getPixelForValue(line.value);
+        if (!Number.isFinite(py) || py < chartArea.top || py > chartArea.bottom) continue;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(line.text, chartArea.right - 4, py - 4);
+      }
     }
     ctx.restore();
   },
@@ -155,7 +200,7 @@ async function main() {
       const keys = unique(rows.map(r => r.comparison_key));
       conditions.replaceChildren(...keys.map((key, index) => {
         const r = rows.find(r => r.comparison_key === key), config = r.configuration;
-        return new Option(`${r.engine === 'cherenkov-cpu' ? 'CPU' : 'GPU'} · ${r.width} × ${r.height} · ${config.rate_hz ?? 'unspecified'} Hz · ${config.mode ?? (config.clocks ? 'fixed clocks' : 'recorded configuration')} · set ${index + 1}`, key);
+        return new Option(`${r.engine === 'cherenkov-cpu' ? 'CPU' : 'GPU'} · ${r.width} × ${r.height} · ${config.rate_hz ?? 'unpaced'} Hz · ${config.mode ?? (config.clocks ? 'fixed clocks' : 'recorded configuration')} · set ${index + 1}`, key);
       }));
       const saved = conditionSelection.get(scene);
       if (keys.includes(saved)) conditions.value = saved;
@@ -181,15 +226,21 @@ async function main() {
     part('historyDelta').textContent = points.length > 1 ? percent(delta) : '—';
     part('historyDelta').className = delta < 0 ? 'improved' : delta > 0 ? 'regressed' : '';
     part('pointCount').textContent = `${points.length} commits · ${rows.length} runs`;
+    const isCpuHistory = rows[0]?.engine === 'cherenkov-cpu';
+    const targetHz = isCpuHistory ? CPU_TARGET_HZ : GPU_TARGET_HZ;
+    const targetMs = 1000 / targetHz;
+    const targetColor = isCpuHistory ? '#1d9a8c' : '#888';
     const color = colors[rows[0]?.engine] ?? '#555';
     trend.data.labels = points.map(p => p.revision.slice(0,9));
     trend.data.datasets = [
       {label:'Run minimum',data:points.map(p => p.low),borderWidth:0,pointRadius:0},
       {label:'Run range',data:points.map(p => p.high),borderWidth:0,pointRadius:0,fill:'-1',backgroundColor:color+'20'},
       {label:'Median',data:points.map(p => p.value),borderColor:color,backgroundColor:color,borderWidth:2,pointRadius:4,pointHoverRadius:6,spanGaps:false,tension:0},
-      ...(metric.unit === 'ms' ? [{label:'120 Hz (8.33 ms)',data:points.map(() => 8.333),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}] : []),
+      ...(metric.unit === 'ms' ? [{label:`${targetHz} Hz (${targetMs.toFixed(2)} ms)`,data:points.map(() => targetMs),borderColor:targetColor,borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false}] : []),
     ];
-    trend.options.plugins.budgetLabel = {display: metric.unit === 'ms', axis:'y', value:8.333, text:'120 Hz'};
+    trend.options.plugins.budgetLabel = metric.unit === 'ms'
+      ? {lines:[{axis:'y', value:targetMs, text:`${targetHz} Hz`, color:targetColor}]}
+      : {lines:[]};
     trend.options.scales.y.beginAtZero = $('zeroAxis').checked;
     trend.options.scales.y.title.text = `${metric.unit} · ${$('zeroAxis').checked ? 'zero baseline' : 'scaled to measured range'}`;
     trend.options.plugins.tooltip = {filter:item => item.datasetIndex === 2,callbacks:{
@@ -235,12 +286,27 @@ async function main() {
     return;
   }
 
-  switches('snapshotBackend', [['gpu','GPU'],['cpu','CPU']], selectSnapshotScene);
+  let preferredMode = 'unpaced';
+  let preferredBackend = 'all';
+
+  switches('snapshotMode', MODES, value => {
+    preferredMode = value;
+    renderSnapshot('mode');
+  });
+  for (const button of $('snapshotMode').querySelectorAll('button')) {
+    button.title = button.dataset.value === 'unpaced'
+      ? 'Full load (back-to-back, uncapped frame rate)'
+      : 'Paced frame rate (GPU 120 Hz / CPU 60 Hz)';
+  }
+  switches('snapshotBackend', BACKENDS, value => {
+    preferredBackend = value;
+    renderSnapshot('backend');
+  });
   switches('snapshotMetric', [
     ['latency_p50_ms','Latency p50'], ['frame_p50_ms','Frame p50'], ['latency_p99_ms','Latency p99'], ['frame_p99_ms','Frame p99'],
     ['gpu_p50_ms','GPU p50'], ['cpu_p50_ms','CPU p50'], ['achieved_hz','Achieved Hz'],
     ['energy_mj','Energy'], ['process_mem_mib','Process memory'], ['driver_gpu_mem_mib','Driver GPU memory'],
-  ], renderSnapshot, ['cpu_p50_ms','latency_p50_ms','latency_p99_ms','gpu_p50_ms','frame_p50_ms','frame_p99_ms','achieved_hz','energy_mj','process_mem_mib']);
+  ], () => renderSnapshot('mode'), ['cpu_p50_ms','latency_p50_ms','latency_p99_ms','gpu_p50_ms','frame_p50_ms','frame_p99_ms','achieved_hz','energy_mj','process_mem_mib']);
   options('snapshotRun',data.runs.map((r,i) => {
     const stamp = r.provenance.commit_date || r.provenance.recorded_at || r.provenance.date;
     const label = stamp && stamp.includes('T') ? date(stamp) : (stamp ?? r.provenance.run_id);
@@ -250,85 +316,98 @@ async function main() {
   $('snapshotRun').value = String(data.runs.length-1);
   function selectSnapshotDevice() {
     const run = data.runs[Number($('snapshotRun').value)];
-    options('snapshotDevice',Object.keys(run.devices).map(d => [d,run.provenance.devices[d].name])); selectSnapshotScene();
+    options('snapshotDevice',Object.keys(run.devices).map(d => [d,run.provenance.devices[d].name]));
+    renderSnapshot('snapshot');
   }
-  function selectSnapshotScene() {
-    renderSnapshot();
-  }
-  function renderSnapshot() {
+  function renderSnapshot(priority = 'mode') {
     const run = data.runs[Number($('snapshotRun').value)], deviceKey = $('snapshotDevice').value;
-    const backend = selected('snapshotBackend').dataset.value, metric = selected('snapshotMetric').dataset.value;
+    const deviceData = run.devices[deviceKey];
+    const resolved = resolveSelection(deviceData, preferredMode, preferredBackend, priority);
+    const {mode, backend, modeData} = resolved;
+    setPressed('snapshotMode', mode);
+    setPressed('snapshotBackend', backend);
+    for (const button of $('snapshotMode').querySelectorAll('button')) {
+      const available = resolved.availableModes.includes(button.dataset.value);
+      button.disabled = !available;
+    }
+    for (const button of $('snapshotBackend').querySelectorAll('button')) {
+      const id = button.dataset.value;
+      if (id === 'all') {
+        button.disabled = !resolved.canCompareAny;
+        button.title = resolved.canCompareAny
+          ? 'Compare GPU and CPU engines directly at identical resolution'
+          : 'Direct GPU + CPU comparison requires both backends measured at the same resolution in the same mode';
+      } else if (id === 'gpu') {
+        button.disabled = !resolved.hasGpuAny;
+        button.title = 'GPU engines only (120 Hz budget line)';
+      } else {
+        button.disabled = !resolved.hasCpuAny;
+        button.title = 'CPU engines only (60 Hz budget line)';
+      }
+    }
+
+    const metric = selected('snapshotMetric').dataset.value;
     $('snapshotCommit').replaceChildren('Source ',commitLink(run.provenance.commit));
-    panels('snapshot', Object.keys(run.devices[deviceKey][backend]), (scene, part) => {
+    const scenes = scenesForSelection(modeData, backend);
+    const lines = referenceLines({metric, mode, backend});
+
+    panels('snapshot', scenes, (scene, part) => {
+      const entries = sceneEntries(modeData, backend, scene);
+      entries.sort((a,b) => {
+        const [ga, va] = metricRank(a[1], metric, mode, backend);
+        const [gb, vb] = metricRank(b[1], metric, mode, backend);
+        return ga !== gb ? ga - gb : va - vb;
+      });
+      part('comparisonChartBox').style.height = entries.length > 4 ? '360px' : '290px';
       const barOptions = chartOptions(); barOptions.indexAxis = 'y'; barOptions.scales.x.beginAtZero = true;
+      barOptions.plugins.tooltip = {filter:item => item.datasetIndex === 0};
       const bars = new Chart(part('comparisonChart'), {type:'bar',data:{labels:[],datasets:[]},options:barOptions,plugins:[budgetLabel]});
       charts.snapshot.push(bars);
-    const entries = Object.entries(run.devices[deviceKey][backend][scene]);
-    const isPaced = backend === 'gpu';
-    const targetMs = 1000 / 120;
-    const metricRank = value => {
-      if (!finite(value)) return [2, Infinity];
-      if (metric === 'achieved_hz') return [0, -value];
-      if (isPaced && (metric === 'frame_p50_ms' || metric === 'frame_p99_ms')) {
-        return [value > targetMs ? 1 : 0, Math.abs(value - targetMs)];
+
+      const unit = metric.endsWith('_ms') ? 'ms' : metric === 'achieved_hz' ? 'Hz' : metric.endsWith('_mib') ? 'MiB' : 'mJ/frame';
+      part('snapshotTitle').textContent = `${scene} · ${selected('snapshotMetric').textContent} · ${unit}`;
+      part('snapshotCaption').textContent = `Median of three independent rounds. ${metricDescription(metric, mode, backend)}`;
+      bars.data.labels = entries.map(([engine]) => engine);
+      bars.data.datasets = [
+        {data:entries.map(([,r]) => finite(r[metric]) ? r[metric] : null),backgroundColor:entries.map(([e]) => colors[e] ?? '#777'),barThickness:18},
+        ...lines.map(line => ({
+          type:'line',
+          label:line.label,
+          data:entries.map(() => line.value),
+          borderColor:line.color,
+          borderDash:[6,4],
+          borderWidth:1.5,
+          pointRadius:0,
+        })),
+      ];
+      bars.options.plugins.budgetLabel = {
+        lines: lines.map(line => ({axis:'x', value:line.value, text:line.shortLabel, color:line.color})),
+      };
+      bars.update();
+      const devMeta = run.provenance.devices?.[deviceKey] ?? {};
+      part('snapshotNote').textContent = conditionNotice({
+        mode,
+        backend,
+        modeData,
+        scene,
+        deviceKey,
+        entries,
+        metric,
+        fallbackResolution: devMeta.native_resolution ?? 'native',
+      });
+      part('snapshotRows').replaceChildren();
+      for (const [engine,r] of entries) {
+        const tr = document.createElement('tr'), name = document.createElement('span'), dot = document.createElement('span');
+        dot.className = 'engine-dot'; dot.style.backgroundColor = colors[engine] ?? '#777'; name.append(dot,engine); cell(tr,name);
+        for (const key of ['latency_p50_ms','latency_p99_ms','frame_p50_ms','gpu_p50_ms','gpu_p99_ms','cpu_p50_ms','achieved_hz','missed_deadlines','energy_mj','process_mem_mib','driver_gpu_mem_mib']) {
+          cell(tr, key.startsWith('gpu_p') && !finite(r[key]) ? (r.gpu_timing_unavailable ?? 'Unavailable') : number(r[key]));
+        }
+        part('snapshotRows').append(tr);
       }
-      return [0, value];
-    };
-    entries.sort((a,b) => {
-      const [ga, va] = metricRank(a[1][metric]), [gb, vb] = metricRank(b[1][metric]);
-      return ga !== gb ? ga - gb : va - vb;
-    });
-    const metricDescriptions = {
-      latency_p50_ms: 'End-to-end submit-to-completion time per frame. Lower is better.',
-      latency_p99_ms: '99th-percentile submit-to-completion time per frame. Lower is better.',
-      frame_p50_ms: isPaced
-        ? 'Wall-clock interval between consecutive completed frames under 120 Hz pacing. Closer to 8.33 ms is steadier; above 8.33 ms means dropped frames; below 8.33 ms is pacing jitter, not faster rendering.'
-        : 'Wall-clock interval between consecutive completed frames (unpaced). Lower is better.',
-      frame_p99_ms: isPaced
-        ? '99th-percentile interval between consecutive completed frames under 120 Hz pacing. Closer to 8.33 ms is steadier; spikes above 8.33 ms indicate missed deadlines.'
-        : '99th-percentile interval between consecutive completed frames (unpaced). Lower is better.',
-      gpu_p50_ms: 'On-GPU execution time from timestamp queries. Lower is better (omitted where an engine does not report GPU timestamps).',
-      cpu_p50_ms: isPaced
-        ? 'CPU-side frame work (lowering, encoding, and submission). Lower is better.'
-        : 'Full CPU software rasterization time per frame (unpaced). Lower is better.',
-      achieved_hz: isPaced
-        ? 'Sustained completed frame rate under 120 Hz pacing. Higher is better (capped at 120 Hz).'
-        : 'Sustained completed frame rate (unpaced). Higher is better.',
-      energy_mj: 'Energy consumed per rendered frame. Lower is better.',
-      process_mem_mib: 'Steady-state process memory footprint (phys_footprint on Apple, PSS on Android). Lower is better.',
-      driver_gpu_mem_mib: 'Steady-state driver-reported GPU memory allocation. Lower is better.',
-    };
-    part('snapshotTitle').textContent = `${scene} · ${selected('snapshotMetric').textContent} · ${metric.endsWith('_ms') ? 'ms' : metric === 'achieved_hz' ? 'Hz' : metric.endsWith('_mib') ? 'MiB' : 'mJ/frame'}`;
-    part('snapshotCaption').textContent = `Median of three independent rounds. ${metricDescriptions[metric] ?? 'Lower is better.'}`;
-    bars.data.labels = entries.map(([engine]) => engine);
-    bars.data.datasets = [
-      {data:entries.map(([,r]) => finite(r[metric]) ? r[metric] : null),backgroundColor:entries.map(([e]) => colors[e] ?? '#777'),barThickness:18},
-      ...(metric.endsWith('_ms') ? [{type:'line',label:'120 Hz budget (8.33 ms)',data:entries.map(() => 8.333),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]
-        : metric === 'achieved_hz' && isPaced ? [{type:'line',label:'120 Hz cap',data:entries.map(() => 120),borderColor:'#888',borderDash:[6,4],borderWidth:1.5,pointRadius:0}] : []),
-    ];
-    bars.options.plugins.budgetLabel = metric.endsWith('_ms') ? {display:true,axis:'x',value:8.333,text:'120 Hz'}
-      : metric === 'achieved_hz' && isPaced ? {display:true,axis:'x',value:120,text:'120 Hz'} : {display:false};
-    bars.update();
-    const devMeta = run.provenance.devices?.[deviceKey] ?? {};
-    const backendNote = isPaced
-      ? `GPU runs at native resolution (${devMeta.native_resolution ?? 'native'}) with 120 Hz pacing (DVFS may downclock idle frames). `
-      : 'CPU runs unpaced at scene resolution (1024×2216), driving CPU cores at full throughput — not directly comparable to 120 Hz paced native-resolution GPU runs. ';
-    part('snapshotNote').textContent = backendNote +
-      (scene === 'ui-list' ? 'This historical ui-list workload is static; it does not measure scrolling. ' : '') +
-      (deviceKey === 'pixel-9-pro' ? 'Energy: selected whole-device GPU, prime-CPU and memory rails; not app-exclusive.' : 'Energy: process-attributed; not GPU-only.') +
-      (entries.every(([,r]) => !finite(r[metric])) ? ' Selected metric is not reported for this backend.' : '');
-    part('snapshotRows').replaceChildren();
-    for (const [engine,r] of entries) {
-      const tr = document.createElement('tr'), name = document.createElement('span'), dot = document.createElement('span');
-      dot.className = 'engine-dot'; dot.style.backgroundColor = colors[engine] ?? '#777'; name.append(dot,engine); cell(tr,name);
-      for (const key of ['latency_p50_ms','latency_p99_ms','frame_p50_ms','gpu_p50_ms','gpu_p99_ms','cpu_p50_ms','achieved_hz','missed_deadlines','energy_mj','process_mem_mib','driver_gpu_mem_mib']) {
-        cell(tr, key.startsWith('gpu_p') && !finite(r[key]) ? (r.gpu_timing_unavailable ?? 'Unavailable') : number(r[key]));
-      }
-      part('snapshotRows').append(tr);
-    }
     });
   }
-  $('snapshotRun').onchange = selectSnapshotDevice; $('snapshotDevice').onchange = selectSnapshotScene;
+  $('snapshotRun').onchange = selectSnapshotDevice;
+  $('snapshotDevice').onchange = () => renderSnapshot('snapshot');
   selectSnapshotDevice();
 }
 main().catch(error => { $('error').hidden = false; $('error').textContent = error.message; });
