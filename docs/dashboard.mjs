@@ -15,14 +15,14 @@ import {
 
 const $ = id => document.getElementById(id);
 const colors = {
-  'cherenkov': '#2f855a',
-  'cherenkov-cpu': '#1d9a8c',
-  'skia-metal': '#c06c2b',
-  'skia-vulkan': '#c06c2b',
-  'skia-cpu': '#d69a4a',
-  'vello-classic': '#3b6fd4',
-  'vello-hybrid': '#7c5cbf',
-  'vello-cpu': '#6b9be0',
+  'cherenkov': '#438b5c',
+  'cherenkov-cpu': '#438b5c',
+  'skia-metal': '#bb713b',
+  'skia-vulkan': '#bb713b',
+  'skia-cpu': '#bb713b',
+  'vello-classic': '#477bd0',
+  'vello-hybrid': '#8362b7',
+  'vello-cpu': '#477bd0',
 };
 const number = value => finite(value) ? value.toLocaleString('en-US', {maximumFractionDigits:3, minimumFractionDigits:3}) : '—';
 const percent = value => finite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}%` : '—';
@@ -229,7 +229,7 @@ async function main() {
     const isCpuHistory = rows[0]?.engine === 'cherenkov-cpu';
     const targetHz = isCpuHistory ? CPU_TARGET_HZ : GPU_TARGET_HZ;
     const targetMs = 1000 / targetHz;
-    const targetColor = isCpuHistory ? '#1d9a8c' : '#888';
+    const targetColor = '#888';
     const color = colors[rows[0]?.engine] ?? '#555';
     trend.data.labels = points.map(p => p.revision.slice(0,9));
     trend.data.datasets = [
@@ -287,7 +287,7 @@ async function main() {
   }
 
   let preferredMode = 'unpaced';
-  let preferredBackend = 'all';
+  let preferredBackend = 'gpu';
 
   switches('snapshotMode', MODES, value => {
     preferredMode = value;
@@ -332,17 +332,12 @@ async function main() {
     }
     for (const button of $('snapshotBackend').querySelectorAll('button')) {
       const id = button.dataset.value;
-      if (id === 'all') {
-        button.disabled = !resolved.canCompareAny;
-        button.title = resolved.canCompareAny
-          ? 'Compare GPU and CPU engines directly at identical resolution'
-          : 'Direct GPU + CPU comparison requires both backends measured at the same resolution in the same mode';
-      } else if (id === 'gpu') {
+      if (id === 'gpu') {
         button.disabled = !resolved.hasGpuAny;
-        button.title = 'GPU engines only (120 Hz budget line)';
+        button.title = 'GPU engines (120 Hz budget line)';
       } else {
         button.disabled = !resolved.hasCpuAny;
-        button.title = 'CPU engines only (60 Hz budget line)';
+        button.title = 'CPU engines (60 Hz budget line)';
       }
     }
 
@@ -354,11 +349,10 @@ async function main() {
     panels('snapshot', scenes, (scene, part) => {
       const entries = sceneEntries(modeData, backend, scene);
       entries.sort((a,b) => {
-        const [ga, va] = metricRank(a[1], metric, mode, backend);
-        const [gb, vb] = metricRank(b[1], metric, mode, backend);
+        const [ga, va] = metricRank(a[1], metric, mode);
+        const [gb, vb] = metricRank(b[1], metric, mode);
         return ga !== gb ? ga - gb : va - vb;
       });
-      part('comparisonChartBox').style.height = entries.length > 4 ? '360px' : '290px';
       const barOptions = chartOptions(); barOptions.indexAxis = 'y'; barOptions.scales.x.beginAtZero = true;
       barOptions.plugins.tooltip = {filter:item => item.datasetIndex === 0};
       const bars = new Chart(part('comparisonChart'), {type:'bar',data:{labels:[],datasets:[]},options:barOptions,plugins:[budgetLabel]});
